@@ -10,6 +10,12 @@ use Shopware\Core\System\SystemConfig\SystemConfigService;
 
 class SalesChannel
 {
+    /**
+     * @param SystemConfigService $systemConfigService
+     * @param EntityRepository $salesChannelRepository
+     * @param string|null $salesChannelId
+     * @return string|null
+     */
     public static function resolveCredentialsSalesChannelId(
         SystemConfigService $systemConfigService,
         EntityRepository $salesChannelRepository,
