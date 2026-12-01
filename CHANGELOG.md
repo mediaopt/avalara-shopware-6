@@ -1,3 +1,7 @@
+# 4.1.2
+- TaxCode and customer exemption code dropdowns now work when credentials are configured only on a specific sales channel (not at the global level) — credentials are automatically taken from the first sales channel that has them set
+- Order commit call is no longer sent to Avalara when tax calculation is disabled or the shipping country is outside the configured calculation mode
+
 # 4.1.1
 - Tax code dropdown now correctly displays a previously saved value that falls outside the initial 500-result window
 - Added "Default Taxable" as the first option in the tax code dropdown (shown as "Standard steuerpflichtig" in German)
