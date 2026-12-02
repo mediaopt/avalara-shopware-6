@@ -5,11 +5,11 @@ namespace MoptAvalara6\Subscriber;
 use Monolog\Level;
 use MoptAvalara6\Bootstrap\Form;
 use MoptAvalara6\Service\LogHelper;
+use Shopware\Core\Checkout\Order\OrderDefinition;
 use Shopware\Core\Checkout\Order\OrderEntity;
-use Shopware\Core\Checkout\Order\OrderEvents;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
-use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityWrittenEvent;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\System\StateMachine\Event\StateMachineTransitionEvent;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use MoptAvalara6\Adapter\AvalaraSDKAdapter;
@@ -36,25 +36,41 @@ class OrderChangesSubscriber implements EventSubscriberInterface
 
     public static function getSubscribedEvents(): array
     {
+        // Local fix: react to real order status transitions only. The previous
+        // OrderEvents::ORDER_WRITTEN_EVENT listener fired on every order write that
+        // contained the current stateId (e.g. the admin reloading/saving the order
+        // after "Update status"), which sent duplicate void/refund calls to Avalara.
         return [
-            OrderEvents::ORDER_WRITTEN_EVENT => 'onOrderWritten',
+            StateMachineTransitionEvent::class => 'onStateTransition',
         ];
     }
 
     /**
-     * @param EntityWrittenEvent $event
+     * @param StateMachineTransitionEvent $event
      * @return void
      * @throws \Doctrine\DBAL\Driver\Exception
      * @throws \Doctrine\DBAL\Exception
      */
-    public function onOrderWritten(EntityWrittenEvent $event): void
+    public function onStateTransition(StateMachineTransitionEvent $event): void
     {
-        foreach ($event->getWriteResults() as $result) {
-            $payload = $result->getPayload();
-            if (is_array($payload) && array_key_exists('stateId', $payload)) {
-                $this->processOrder($payload, $event->getContext());
-            }
+        // Only the order status is configurable for cancel/refund (state machine "order.state"),
+        // payment and delivery transitions are ignored.
+        if ($event->getEntityName() !== OrderDefinition::ENTITY_NAME) {
+            return;
         }
+
+        $toStateId = $event->getToPlace()->getId();
+        if ($event->getFromPlace()->getId() === $toStateId) {
+            return;
+        }
+
+        $this->processOrder(
+            [
+                'id' => $event->getEntityId(),
+                'stateId' => $toStateId,
+            ],
+            $event->getContext()
+        );
     }
 
     /**
