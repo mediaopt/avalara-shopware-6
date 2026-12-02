@@ -3,20 +3,24 @@
 namespace MoptAvalara6\Controller\ExemptionCode;
 
 use MoptAvalara6\Adapter\AvalaraSDKAdapter;
+use MoptAvalara6\Service\SalesChannel;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 
 #[Route(defaults: ['_routeScope' => ['api']])]
 class ExemptionCodeController extends AbstractController
 {
     private SystemConfigService $systemConfigService;
+    private EntityRepository $salesChannelRepository;
 
-    public function __construct(SystemConfigService $systemConfigService)
+    public function __construct(SystemConfigService $systemConfigService, EntityRepository $salesChannelRepository)
     {
         $this->systemConfigService = $systemConfigService;
+        $this->salesChannelRepository = $salesChannelRepository;
     }
 
     #[Route(
@@ -28,6 +32,8 @@ class ExemptionCodeController extends AbstractController
     {
         $rawChannelId = $request->request->get('salesChannelId');
         $salesChannelId = ($rawChannelId === null || $rawChannelId === 'null') ? null : $rawChannelId;
+
+        $salesChannelId = SalesChannel::resolveCredentialsSalesChannelId($this->systemConfigService, $this->salesChannelRepository, $salesChannelId);
 
         try {
             $adapter = new AvalaraSDKAdapter($this->systemConfigService, $salesChannelId);
@@ -54,4 +60,5 @@ class ExemptionCodeController extends AbstractController
             return new JsonResponse(['success' => false, 'exemptionCodes' => [], 'message' => $e->getMessage()]);
         }
     }
+
 }
