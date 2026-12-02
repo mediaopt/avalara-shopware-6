@@ -75,6 +75,15 @@ class OrderChangesSubscriber implements EventSubscriberInterface
         }
 
         $adapter = new AvalaraSDKAdapter($this->systemConfigService, $order->getSalesChannelId());
+
+        $country = $order->getDeliveries()?->first()?->getShippingOrderAddress()?->getCountry();
+        if ($country === null) {
+            return;
+        }
+        if (!$adapter->getFactory('AddressFactory')->checkCountryRestriction($country->getIso3())) {
+            return;
+        }
+
         $cancelStatus = $adapter->getPluginConfig(Form::CANCEL_ORDER_STATUS_FIELD);
         $refundStatus = $adapter->getPluginConfig(Form::REFUND_ORDER_STATUS_FIELD);
 
@@ -104,7 +113,9 @@ class OrderChangesSubscriber implements EventSubscriberInterface
      */
     private function getOrder(string $orderId, Context $context)
     {
-        $orders = $this->orderRepository->search(new Criteria([$orderId]), $context);
+        $criteria = new Criteria([$orderId]);
+        $criteria->addAssociation('deliveries.shippingOrderAddress.country');
+        $orders = $this->orderRepository->search($criteria, $context);
         /* @var $order OrderEntity */
         foreach ($orders->getElements() as $order) {
             return $order;
