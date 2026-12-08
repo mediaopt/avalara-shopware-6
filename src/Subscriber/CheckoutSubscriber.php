@@ -98,6 +98,14 @@ class CheckoutSubscriber implements EventSubscriberInterface
             $context = $event->getContext();
 
             $customerAddress = $order->getDeliveries()->getShippingAddress()->first();
+
+            if ($customerAddress === null || $customerAddress->getCountry() === null) {
+                return;
+            }
+            $shippingCountryIso3 = $customerAddress->getCountry()->getIso3();
+            if (!$adapter->getFactory('AddressFactory')->checkCountryRestriction($shippingCountryIso3)) {
+                return;
+            }
             $lineItems = $order->getLineItems()->getElements();
             $shippingMethod = $order->getDeliveries()->first()->getShippingMethod();
             $shippingPrice = $order->getShippingCosts()->getUnitPrice();
