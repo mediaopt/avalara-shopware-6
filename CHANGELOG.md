@@ -1,3 +1,6 @@
+# 3.0.10
+- Security: Fix SQL injection vulnerabilities in database queries
+
 # 3.0.9
 - Fix for settings viewability
 

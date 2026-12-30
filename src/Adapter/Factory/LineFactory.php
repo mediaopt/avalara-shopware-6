@@ -104,10 +104,14 @@ class LineFactory extends AbstractFactory
         }
 
         $warehouseId = $customFields[Form::CUSTOM_FIELD_PRODUCT_WAREHOUSE];
-        $connection = Kernel::getConnection();
 
-        $sql = "SELECT * FROM vlck_warehouse WHERE id = UNHEX('$warehouseId')";
-        $warehouse = $connection->executeQuery($sql)->fetchAssociative();
+        $warehouse = Kernel::getConnection()->createQueryBuilder()
+            ->select('*')
+            ->from('vlck_warehouse')
+            ->where('id = UNHEX(:warehouseId)')
+            ->setParameter('warehouseId', $warehouseId)
+            ->executeQuery()
+            ->fetchAssociative();
 
         $addressesModel = new AddressesModel();
         $addressFactory = new AddressFactory($this->adapter);
