@@ -266,24 +266,32 @@ class AddressFactory extends AbstractFactory
      */
     private function getCountryIso3(string $countryId)
     {
-        $connection = Kernel::getConnection();
-        $sql = "SELECT iso3 FROM country WHERE id = UNHEX('$countryId')";
-        $country = $connection->executeQuery($sql)->fetchAssociative();
+        $country = Kernel::getConnection()->createQueryBuilder()
+            ->select('iso3')
+            ->from('country')
+            ->where('id = UNHEX(:countryId)')
+            ->setParameter('countryId', $countryId)
+            ->executeQuery()
+            ->fetchAssociative();
 
         return $country ? $country['iso3'] : '';
     }
 
     /**
-     * @param string $countryId
+     * @param string $countryStateId
      * @return mixed
      * @throws \Doctrine\DBAL\Driver\Exception
      * @throws \Doctrine\DBAL\Exception
      */
     private function getStateName(string $countryStateId)
     {
-        $connection = Kernel::getConnection();
-        $sql = "SELECT short_code FROM country_state WHERE id = UNHEX('$countryStateId')";
-        $countryState = $connection->executeQuery($sql)->fetchAssociative();
+        $countryState = Kernel::getConnection()->createQueryBuilder()
+            ->select('short_code')
+            ->from('country_state')
+            ->where('id = UNHEX(:countryStateId)')
+            ->setParameter('countryStateId', $countryStateId)
+            ->executeQuery()
+            ->fetchAssociative();
 
         return $countryState ? $countryState['short_code'] : '';
     }
