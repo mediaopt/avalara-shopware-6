@@ -151,12 +151,13 @@ class CheckoutSubscriber implements EventSubscriberInterface
      */
     private function isTaxIncluded(CustomerEntity $customer): bool
     {
-        $groupId = $customer->getGroupId();
-        $connection = Kernel::getConnection();
-
-        $sql = "SELECT display_gross FROM customer_group WHERE id = UNHEX('$groupId')";
-
-        $isTaxIncluded = $connection->executeQuery($sql)->fetchAssociative();
+        $isTaxIncluded = Kernel::getConnection()->createQueryBuilder()
+            ->select('display_gross')
+            ->from('customer_group')
+            ->where('id = UNHEX(:groupId)')
+            ->setParameter('groupId', $customer->getGroupId())
+            ->executeQuery()
+            ->fetchAssociative();
 
         return $isTaxIncluded['display_gross'] == false;
     }
