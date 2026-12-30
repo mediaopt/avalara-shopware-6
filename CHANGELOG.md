@@ -1,3 +1,6 @@
+# 4.1.3
+- Security: Fix SQL injection vulnerabilities in database queries
+
 # 4.1.2
 - TaxCode and customer exemption code dropdowns now work when credentials are configured only on a specific sales channel (not at the global level) — credentials are automatically taken from the first sales channel that has them set
 - Commit, void and refund calls are no longer sent to Avalara when tax calculation is disabled or the shipping country is outside the configured calculation mode
